@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CYBERXCODE2 — SUPPORT</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --glass-bg: rgba(255,255,255,0.06);
+    --accent:#e63946;
+    --green:#00ff90;
+    --muted:#98ffb3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;}
+  body{
+    font-family:'Poppins',sans-serif;
+    background: linear-gradient(180deg,#00111a 0%, #000428 40%, #050012 100%);
+    color:#e6f5ea;
+    -webkit-font-smoothing:antialiased;
+    overflow-y:auto;
+  }
+
+  /* BACKGROUND LAYERS */
+  #bg-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  canvas#matrix{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0.9}
+  .wave {
+    position:absolute;inset:0;mix-blend-mode:screen;
+    background:
+      radial-gradient(1200px 600px at 10% 10%, rgba(230,57,70,0.06), transparent 12%),
+      radial-gradient(900px 500px at 90% 90%, rgba(0,255,144,0.03), transparent 10%);
+    animation: float 12s linear infinite;
+    opacity:0.9;
+  }
+  @keyframes float { 0%{transform:translateY(0)}50%{transform:translateY(-30px)}100%{transform:translateY(0)} }
+
+  /* CONTAINER */
+  .page {
+    position:relative;
+    z-index:5;
+    max-width:960px;
+    margin:48px auto;
+    padding:28px;
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:28px;
+  }
+  @media(max-width:880px){
+    .page{grid-template-columns:1fr; padding:18px}
+  }
+
+  /* LEFT: INFO / HERO */
+  .hero{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:18px;
+    padding:28px;
+    border:1px solid rgba(255,255,255,0.04);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 0 40px rgba(0,0,0,0.25);
+  }
+  .logo-wrap{
+    display:flex;gap:16px;align-items:center;
+    margin-bottom:18px;
+  }
+  .logo {
+    width:84px;height:84px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    background: linear-gradient(135deg, rgba(230,57,70,0.18), rgba(0,255,144,0.10));
+    box-shadow: 0 6px 40px rgba(230,57,70,0.12), 0 0 18px rgba(0,255,144,0.06);
+    transform:translateY(0);
+  }
+  .title{
+    font-family:'Orbitron',sans-serif;
+    font-weight:700;color:var(--accent);
+    font-size:20px;letter-spacing:2px;
+  }
+  .subtitle{color:var(--muted);margin-top:6px;font-size:13px}
+
+  .hero p{margin-top:16px;line-height:1.6;color:#cfeed6}
+  .features{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,0.02);padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.03);font-size:13px}
+
+  /* RIGHT: FORM */
+  .panel{
+    background:var(--glass-bg);
+    padding:20px;border-radius:14px;border:1px solid rgba(255,255,255,0.04);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+  label{display:block;font-weight:600;font-size:13px;margin:10px 0 6px;color:#dfffe0}
+  input[type="text"], input[type="tel"], input[type="email"], textarea, select {
+    width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);
+    background:rgba(0,0,0,0.35);color:#dfffe0;font-size:14px;
+  }
+  textarea{min-height:120px;resize:vertical}
+  .services{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .services label{font-weight:500;display:flex;gap:10px;align-items:center;font-size:14px;color:#dfffe0}
+  .services input{width:18px;height:18px}
+
+  .row{display:flex;gap:12px}
+  .row .col{flex:1}
+
+  .actions{margin-top:16px;display:flex;gap:12px;align-items:center}
+  .btn-send{
+    background:linear-gradient(90deg,var(--green),#00cc73);
+    border:none;padding:12px 16px;border-radius:12px;font-weight:800;color:#022;
+    cursor:pointer;font-size:15px;flex:1;box-shadow:0 8px 30px rgba(0,255,144,0.12);
+  }
+  .btn-skip{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:10px;color:#dfffe0;cursor:pointer}
+
+  .small{font-size:12px;color:#bfe9bd;margin-top:10px}
+  .muted{color:#9edaa7;font-size:12px}
+
+  /* LOADING OVERLAY */
+  .overlay{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.6));
+    z-index:9999;backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:0.2s;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .loader-card{
+    background:rgba(0,0,0,0.7);padding:22px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.04);
+    box-shadow:0 12px 60px rgba(0,0,0,0.6);
+    color:#e7ffe6;width:320px;
+  }
+  .progress{height:10px;background:rgba(255,255,255,0.06);border-radius:999px;margin-top:14px;overflow:hidden}
+  .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--green),#00b86b)}
+
+  /* LOGO ANIM INTRO */
+  .intro{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:2000;
+    background:linear-gradient(180deg, rgba(0,0,0,0.75), rgba(0,0,0,0.9));
+    transition:opacity 0.4s;backdrop-filter: blur(3px);
+  }
+  .intro.hidden{opacity:0;pointer-events:none;visibility:hidden}
+  .intro-card{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .intro-logo{width:140px;height:140px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1f1b32,#0b0b26);box-shadow:0 30px 80px rgba(0,0,0,0.5)}
+  .intro-title{font-family:'Orbitron',sans-serif;color:var(--accent);font-size:22px;letter-spacing:4px}
+  .intro-sub{color:#bfe9bd;font-size:13px}
+
+  /* tiny helper */
+  .right-foot{margin-top:10px;font-size:12px;color:#a9d9a2;text-align:right}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND -->
+<div id="bg-wrap" aria-hidden="true">
+  <canvas id="matrix"></canvas>
+  <div class="wave"></div>
+</div>
+
+<!-- INTRO ANIMATION -->
+<div id="intro" class="intro">
+  <div class="intro-card">
+    <div class="intro-logo" id="introLogo">
+      <!-- Neon SVG Logo (temporary) -->
+      <svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#e63946"/>
+            <stop offset="1" stop-color="#00ff90"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect x="8" y="8" width="84" height="84" rx="14" fill="none" stroke="url(#g1)" stroke-width="3" filter="url(#glow)"/>
+        <text x="50" y="60" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="36" fill="url(#g1)">C</text>
+      </svg>
+    </div>
+    <div class="intro-title">CYBERXCODE2 — SUPPORT</div>
+    <div class="intro-sub">Premium Secure Request Interface</div>
+    <div style="display:flex;gap:12px;margin-top:12px">
+      <button class="btn-skip" onclick="skipIntro()">Skip</button>
+      <button class="btn-send" onclick="endIntro()">Enter</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="logo-wrap">
+      <div class="logo" aria-hidden="true">
+        <!-- small SVG neon -->
+        <svg width="54" height="54" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e63946" />
+              <stop offset="1" stop-color="#00ff90" />
+            </linearGradient>
+            <filter id="glo2"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <rect x="10" y="10" width="80" height="80" rx="14" fill="none" stroke="url(#g2)" stroke-width="3" filter="url(#glo2)"/>
+          <text x="50" y="60" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="36" fill="url(#g2)">C</text>
+        </svg>
+      </div>
+      <div>
+        <div class="title">CYBERXCODE2 — SUPPORT</div>
+        <div class="subtitle">Ethical Cyber Help • Data Removal • Assessment</div>
+      </div>
+    </div>
+
+    <p>
+      Welcome. Use this secure premium form to send a request directly to our support WhatsApp. Fill details, choose services and we will contact you. All requests follow Indian IT Act compliance.
+    </p>
+
+    <div class="features" aria-hidden="true">
+      <div class="chip">24×7 Response</div>
+      <div class="chip">Secure Transmission</div>
+      <div class="chip">Proof Required</div>
+      <div class="chip">Encrypted Logs</div>
+    </div>
+
+    <p class="small">Tip: provide masked IDs (last 4 digits) and breach links in the details field for fastest processing.</p>
+  </div>
+
+  <!-- FORM PANEL -->
+  <div class="panel">
+    <label for="name">Full Name *</label>
+    <input id="name" type="text" placeholder="Your full name">
+
+    <div class="row" style="margin-top:6px">
+      <div class="col">
+        <label for="phone">Phone *</label>
+        <input id="phone" type="tel" placeholder="+91xxxxxxxxxx">
+      </div>
+      <div class="col">
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="Optional">
+      </div>
+    </div>
+
+    <label for="urgency">Urgency</label>
+    <select id="urgency">
+      <option>Normal (3–7 days)</option>
+      <option>High (48 hours)</option>
+      <option>Critical (24 hours)</option>
+    </select>
+
+    <label for="source">How did you find us?</label>
+    <input id="source" type="text" placeholder="Google, Friend, Instagram...">
+
+    <label>Select Services *</label>
+    <div class="services" role="group" aria-label="services">
+      <label><input type="checkbox" value="Remove Data from Leaks — ₹600"> Remove Data from Leaks — ₹600</label>
+      <label><input type="checkbox" value="Penetration Testing — ₹999"> Penetration Testing — ₹999</label>
+      <label><input type="checkbox" value="Vulnerability Assessment — ₹899"> Vulnerability Assessment — ₹899</label>
+      <label><input type="checkbox" value="Source Code Review — ₹300"> Source Code Review — ₹300</label>
+      <label><input type="checkbox" value="Malware Analysis — ₹500"> Malware Analysis — ₹500</label>
+      <label><input type="checkbox" value="Custom Project"> Custom / Other Project</label>
+    </div>
+
+    <label for="details">Full Details / Links *</label>
+    <textarea id="details" placeholder="Paste breach links, masked IDs, describe issue..."></textarea>
+
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <input id="soundToggle" type="checkbox" checked>
+      <label for="soundToggle" style="margin:0;font-size:13px;color:#bfe9bd">Enable sound on send</label>
+    </div>
+
+    <div class="actions">
+      <button class="btn-send" onclick="handleSend()">Send to WhatsApp</button>
+      <button class="btn-skip" onclick="previewMessage()">Preview</button>
+    </div>
+
+    <div class="muted">We do not share your data. By sending, you confirm authorization for the request.</div>
+    <div class="right-foot">© 2025 ENTROPHY UNIT</div>
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="overlay" class="overlay" aria-hidden="true">
+  <div class="loader-card">
+    <div style="font-weight:800;font-family:Orbitron, sans-serif;color:var(--accent)">SENDING…</div>
+    <div style="margin-top:8px;color:#bfe9bd">Please wait — preparing secure message</div>
+    <div class="progress" aria-hidden="true"><div id="bar" class="bar"></div></div>
+    <div style="margin-top:10px;font-size:13px;color:#cfeed6" id="overlayText">Connecting to WhatsApp…</div>
+  </div>
+</div>
+
+<!-- SOUND (tiny blip base64) -->
+<audio id="sendSound">
+  <source src="data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAAAA..." />
+</audio>
+
+<script>
+/* ================= MATRIX BACKGROUND ================= */
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  initMatrix();
+}
+window.addEventListener('resize', resizeCanvas, {passive:true});
+
+let fontSize = 14;
+let columns = 0;
+let drops = [];
+const letters = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+
+function initMatrix(){
+  fontSize = Math.max(12, Math.floor(window.innerWidth / 120));
+  columns = Math.floor(canvas.width / fontSize);
+  drops = Array(columns).fill(0).map(()=>Math.floor(Math.random()*100));
+}
+function drawMatrix(){
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#0f0';
+  ctx.font = fontSize + 'px monospace';
+  for(let i=0;i<columns;i++){
+    const text = letters[Math.floor(Math.random()*letters.length)];
+    ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+    if(drops[i]*fontSize > canvas.height && Math.random()>0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+resizeCanvas();
+setInterval(drawMatrix, 45);
+
+/* ================= INTRO HANDLING ================= */
+const intro = document.getElementById('intro');
+function endIntro(){
+  intro.classList.add('hidden');
+}
+function skipIntro(){ endIntro(); }
+
+/* ================= RANDOM EMOJI LOGIC ================= */
+/*
+  getSmartEmojiText: takes details text and injects emojis
+  Strategy:
+   - split into sentences, for each sentence randomly add 1-2 emojis chosen from context set
+   - also append a header emoji based on keywords
+*/
+const EMOJIS = ["🔥","⚡","🚨","🔐","🛡️","💥","✨","📲","💫","🚀","🧨","🕵️‍♂️","⚠️","🔎","✅","❌","🔒"];
+function chooseEmoji(){
+  return EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+}
+function keywordEmojiMap(word){
+  word = word.toLowerCase();
+  if(/leak|breach|data|leaked/.test(word)) return "🚨";
+  if(/hack|hacked|phone|access/.test(word)) return "💀";
+  if(/urgent|critical|asap|immediate/.test(word)) return "⚡";
+  if(/malware|virus/.test(word)) return "🧨";
+  if(/remove|delete|erase/.test(word)) return "🧹";
+  if(/protect|secure|security/.test(word)) return "🛡️";
+  return null;
+}
+function getSmartEmojiText(text){
+  if(!text) return text;
+  // split into lines or sentences
+  const sentences = text.split(/[\n\.]+/).map(s => s.trim()).filter(Boolean);
+  const out = sentences.map(s=>{
+    const words = s.split(/\s+/);
+    // check keywords
+    for(let w of words){
+      const ke = keywordEmojiMap(w);
+      if(ke && Math.random()>0.4){ return s + " " + ke; }
+    }
+    // otherwise maybe add 0-2 emojis randomly
+    const add = Math.random() > 0.55 ? (Math.random()>0.85 ? 2 : 1) : 0;
+    let em = "";
+    for(let i=0;i<add;i++) em += " " + chooseEmoji();
+    return s + em;
+  });
+  // join with line breaks preserved and append 1-2 trailing emojis
+  let final = out.join(". ");
+  if(Math.random()>0.6) final += " " + chooseEmoji();
+  return final;
+}
+
+/* ================= WHATSAPP SEND + LOADING ================= */
+const overlay = document.getElementById('overlay');
+const bar = document.getElementById('bar');
+const overlayText = document.getElementById('overlayText');
+const sendSound = document.getElementById('sendSound');
+
+function showOverlay(){
+  overlay.classList.add('show');
+  bar.style.width = '0%';
+  overlayText.textContent = 'Connecting to WhatsApp…';
+  let progress = 0;
+  const id = setInterval(()=>{
+    progress += Math.random()*18;
+    if(progress>95) progress = 95;
+    bar.style.width = progress + '%';
+  },250);
+  return ()=>{
+    clearInterval(id);
+    bar.style.width = '100%';
+    overlayText.textContent = 'Opening WhatsApp…';
+    setTimeout(()=>overlay.classList.remove('show'),700);
+  };
+}
+
+function validatePhone(p){
+  // basic check: digits and + ; length reasonable
+  const cleaned = p.replace(/\s+/g,'');
+  const digits = cleaned.replace(/\D/g,'');
+  return digits.length>=8 && digits.length<=15;
+}
+
+function handleSend(){
+  // gather
+  const name = document.getElementById('name').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const email = document.getElementById('email').value.trim() || "Not provided";
+  const urgency = document.getElementById('urgency').value;
+  const source = document.getElementById('source').value.trim() || "Direct";
+  const detailsEl = document.getElementById('details');
+  const detailsRaw = detailsEl.value.trim();
+
+  const services = Array.from(document.querySelectorAll('.services input[type=checkbox]:checked')).map(cb=>cb.value);
+  if(!name || !phone || !detailsRaw || services.length===0){
+    alert('Please fill required fields: Name, Phone, Services and Details.');
+    return;
+  }
+  if(!validatePhone(phone)){ alert('Please enter a valid phone number.'); return; }
+
+  // prepare message with emojis
+  const smartDetails = getSmartEmojiText(detailsRaw);
+
+  const servicesText = services.map(s => "• " + s).join("%0A");
+  const encodedDetails = encodeURIComponent(smartDetails);
+
+  let msg =
+    `*🚨 CYBERXCODE2 — NEW REQUEST*%0A%0A` +
+    `*👤 Name:* ${encodeURIComponent(name)}%0A` +
+    `*📞 Phone:* ${encodeURIComponent(phone)}%0A` +
+    `*📧 Email:* ${encodeURIComponent(email)}%0A` +
+    `*⚡ Urgency:* ${encodeURIComponent(urgency)}%0A` +
+    `*🌐 Source:* ${encodeURIComponent(source)}%0A%0A` +
+    `*🛠 Selected Services:*%0A${servicesText}%0A%0A` +
+    `*📄 Details:*%0A${encodedDetails}%0A%0A` +
+    `🔰 Sent via Secure Premium Form`;
+
+  // show overlay and simulate progress
+  const hide = showOverlay();
+  // optionally play sound
+  if(document.getElementById('soundToggle').checked){
+    try{ sendSound.currentTime=0; sendSound.play(); }catch(e){}
+  }
+
+  setTimeout(()=>{
+    hide();
+    // open WhatsApp (international number format required). Using target number below.
+    const target = '919749176863';
+    // open wa.me with encoded message
+    window.open(`https://wa.me/${target}?text=${msg}`, '_blank');
+  }, 1400 + Math.floor(Math.random()*900));
+}
+
+/* ================= PREVIEW MESSAGE ================= */
+function previewMessage(){
+  const name = document.getElementById('name').value.trim() || '[Name]';
+  const phone = document.getElementById('phone').value.trim() || '[Phone]';
+  const email = document.getElementById('email').value.trim() || '[Email]';
+  const urgency = document.getElementById('urgency').value;
+  const source = document.getElementById('source').value.trim() || '[Source]';
+  const detailsRaw = document.getElementById('details').value.trim() || '[Details]';
+  const services = Array.from(document.querySelectorAll('.services input[type=checkbox]:checked')).map(cb=>cb.value);
+  const servicesText = services.length ? services.join(', ') : '[Services]';
+  const smart = getSmartEmojiText(detailsRaw);
+
+  const win = window.open('', '_blank', 'width=420,height=640,noopener');
+  if(!win) { alert('Popup blocked — allow popups to preview.'); return; }
+  const html = `
+    <body style="font-family:Inter,system-ui,Arial;background:#05050a;color:#e6ffe8;padding:18px">
+      <h3 style="font-family:Orbitron;color:${'#e63946'}">Preview — CYBERXCODE2</h3>
+      <div style="margin-top:8px"><strong>Name:</strong> ${escapeHtml(name)}</div>
+      <div><strong>Phone:</strong> ${escapeHtml(phone)}</div>
+      <div><strong>Email:</strong> ${escapeHtml(email)}</div>
+      <div><strong>Urgency:</strong> ${escapeHtml(urgency)}</div>
+      <div><strong>Source:</strong> ${escapeHtml(source)}</div>
+      <div style="margin-top:8px"><strong>Services:</strong> ${escapeHtml(servicesText)}</div>
+      <div style="margin-top:12px"><strong>Details (with Emojis):</strong><pre style="white-space:pre-wrap;background:#0b0f12;padding:10px;border-radius:8px;color:#cfeed6">${escapeHtml(smart)}</pre></div>
+      <div style="margin-top:16px;color:#9edaa7">When you press Send in the main window, the message will be opened in WhatsApp.</div>
+    </body>
+  `;
+  win.document.write(html);
+  win.document.close();
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+/* ================= TINY SOUND BASE64 (placeholder) ================= */
+/* If you'd like a richer sound, replace <source> src with a real file URL */
+document.getElementById('sendSound').src = 'data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAAAA'; // silent fallback
+
+</script>
+</body>
+</html>
